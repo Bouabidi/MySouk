@@ -15,16 +15,16 @@
       "name": "tests-pass",
       "kind": "process",
       "command": "node",
-      "args": ["-e", "const { spawnSync } = require('node:child_process'); require('dotenv').config(); if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required'); const result = spawnSync(process.execPath, ['--test', 'server/test/backend.integration.test.cjs'], { stdio: 'inherit', env: { ...process.env, TEST_DATABASE_URL: process.env.DATABASE_URL } }); process.exit(result.status ?? 1);"],
+      "args": ["server/test/with-disposable-db.cjs", "--", "node", "--test", "server/test/backend.integration.test.cjs"],
       "verificationMethod": "test-results",
       "expected": "0",
-      "timeoutSeconds": 180
+      "timeoutSeconds": 300
     },
     {
       "name": "frontend-serves-home",
       "kind": "http-probe",
       "startCommand": "npm",
-      "startArgs": ["run", "dev"],
+      "startArgs": ["run", "dev:client"],
       "url": "http://127.0.0.1:5173/",
       "verificationMethod": "http-status",
       "expected": "200",
@@ -33,21 +33,21 @@
     {
       "name": "api-health",
       "kind": "http-probe",
-      "startCommand": "npm",
-      "startArgs": ["start"],
+      "startCommand": "node",
+      "startArgs": ["server/test/with-disposable-db.cjs", "--exit-on-stdin-close", "--", "node", "server/test/eval-launch.cjs", "serve"],
       "url": "http://127.0.0.1:4000/api/health",
       "verificationMethod": "http-status",
       "expected": "200",
-      "timeoutSeconds": 120
+      "timeoutSeconds": 240
     },
     {
       "name": "vite-proxy-catalog",
       "kind": "process",
       "command": "node",
-      "args": ["-e", "const { spawn } = require('node:child_process'); const path = require('node:path'); const vite = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js'); const children = [spawn(process.execPath, ['dist-server/main.js'], { stdio: 'ignore' }), spawn(process.execPath, [vite, '--strictPort'], { stdio: 'ignore' })]; (async () => { try { for (let i = 0; i < 100; i++) { if (children.some(p => p.exitCode !== null)) throw new Error('A server exited before readiness'); try { const health = await fetch('http://127.0.0.1:4000/api/health'); const response = await fetch('http://127.0.0.1:5173/api/products'); if (health.ok && response.ok) { const data = await response.json(); if (!Array.isArray(data.products)) throw new Error('Invalid catalog response'); return; } } catch (error) { if (error.message === 'Invalid catalog response') throw error; } await new Promise(resolve => setTimeout(resolve, 200)); } throw new Error('API or Vite proxy did not become ready'); } catch (error) { console.error(error); process.exitCode = 1; } finally { for (const child of children) if (child.exitCode === null) child.kill(); } })();"],
+      "args": ["-e", "const { spawn } = require('node:child_process'); const path = require('node:path'); const vite = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js'); const api = spawn(process.execPath, ['server/test/with-disposable-db.cjs', '--exit-on-stdin-close', '--', 'node', 'server/test/eval-launch.cjs', 'serve'], { stdio: ['pipe', 'ignore', 'ignore'] }); const web = spawn(process.execPath, [vite, '--strictPort'], { stdio: 'ignore' }); const children = [api, web]; (async () => { try { for (let i = 0; i < 600; i++) { if (children.some(p => p.exitCode !== null)) throw new Error('A server exited before readiness'); try { const health = await fetch('http://127.0.0.1:4000/api/health'); const response = await fetch('http://127.0.0.1:5173/api/products'); if (health.ok && response.ok) { const data = await response.json(); if (!Array.isArray(data.products)) throw new Error('Invalid catalog response'); return; } } catch (error) { if (error.message === 'Invalid catalog response') throw error; } await new Promise(resolve => setTimeout(resolve, 200)); } throw new Error('API or Vite proxy did not become ready'); } catch (error) { console.error(error); process.exitCode = 1; } finally { if (web.exitCode === null) web.kill(); if (api.exitCode === null) { api.stdin.end(); await new Promise(resolve => { api.once('exit', resolve); setTimeout(resolve, 30000); }); if (api.exitCode === null) api.kill(); } } })();"],
       "verificationMethod": "exit-code",
       "expected": "0",
-      "timeoutSeconds": 120
+      "timeoutSeconds": 240
     }
   ]
 }

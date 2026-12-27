@@ -6,10 +6,10 @@ const net = require('node:net');
 const path = require('node:path');
 const { PrismaClient } = require('@prisma/client');
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
-if (!databaseUrl) throw new Error('Set TEST_DATABASE_URL to a PostgreSQL database where a temporary test schema may be created.');
+const { assertDisposableTestDatabase } = require('./test-database-guard.cjs');
 
 test('backend contracts and non-destructive seed', { timeout: 180000 }, async () => {
+  const { url: databaseUrl } = await assertDisposableTestDatabase(process.env);
   const schema = `mysouk_test_${randomBytes(8).toString('hex')}`;
   const url = new URL(databaseUrl);
   url.searchParams.set('schema', schema);

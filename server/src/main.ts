@@ -6,6 +6,7 @@ import express from 'express';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
 import { ConfigError, loadAppConfig } from './config/app-config';
+import { RoleCheckError } from './database/role-guard';
 
 async function bootstrap() {
   const config = loadAppConfig();
@@ -21,6 +22,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((error) => {
-  console.error(error instanceof ConfigError ? error.message : error);
+  console.error(error instanceof ConfigError || error instanceof RoleCheckError ? error.message : 'Startup failed. Check the application configuration and database connectivity.');
   process.exit(1);
 });

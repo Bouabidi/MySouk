@@ -57,6 +57,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE mysouk_migrator IN SCHEMA public GRANT USAGE, 
 
 Run migrations as a one-off with the migration role's URL: `docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm --no-deps -e DATABASE_URL=<migration-url> app node node_modules/prisma/build/index.js migrate deploy`. Migrating an existing database to this model means transferring object ownership to the migration role and granting privileges to the runtime role; plan this with a DBA, take a backup first, and do not do it automatically.
 
+### Server-side TLS enforcement and runtime role guard
+
+`docker-compose.prod.yml` renders `docker/postgres/pg_hba.conf.template` at container start and loads it with `hba_file`. PostgreSQL uses the first matching rule: the bootstrap superuser is rejected for network login, any other role on the pinned `backend` subnet (`BACKEND_SUBNET`, default `172.31.250.0/24`, change it if it collides) must use `hostssl` with SCRAM, and everything else (including all plaintext) is rejected. `ssl=on` alone would not do this. Local socket logins (`docker exec`) use SCRAM; use them for administration. The `postgres` service has a `pg_isready` healthcheck and `app` waits for it.
+
+When `APP_ENV` is `staging` or `production`, the application checks its own role after connecting and refuses to start (printing only check names) if the role is a superuser, has CREATEROLE/CREATEDB/REPLICATION/BYPASSRLS, can CREATE in the database or schema, owns the database, schema or any object, inherits an elevated role, or connects without TLS. The role guard cannot see roles' passwords, whether other roles exist, `pg_hba.conf`, or backups; operators must still verify those and the `ALTER DEFAULT PRIVILEGES` grants.
+
+Validated only in isolated containers; the live `mysouk-postgres-1` has not been changed.
+
 ## Database commands
 
 - `npm run db:generate`: generate Prisma Client.
@@ -77,4 +85,14 @@ The `/api/*` routes cover health, catalog, reviews, authentication, cart, wishli
 
 ## Backend integration test
 
-Build first with `npm run build`, then run `npm run test:security` (configuration, seed guard and Compose checks; the Compose check needs Docker) and set `TEST_DATABASE_URL` to a PostgreSQL connection whose user can create and drop schemas and run `npm run test:backend`. The test creates a uniquely named temporary schema, applies migrations and seeds it, runs API checks, and drops only that schema. It does not use or clear the application's existing schema.
+Build first with `npm run build`, then run `npm run test:security` (configuration, seed guard and Compose checks; the Compose check needs Docker) and `node --test server/test/deploy-config.test.cjs server/test/test-database-guard.test.cjs`.
+
+Database-backed tests must run through the disposable helper, which starts a private, labelled PostgreSQL container, network and volume (`msf-phase=1.2`), exports only `TEST_DATABASE_URL` to the child, and removes everything afterwards:
+
+```
+node server/test/with-disposable-db.cjs -- node --test server/test/backend.integration.test.cjs server/test/role-guard.test.cjs
+```
+
+The tests refuse to run without `TEST_DATABASE_URL`, never fall back to `DATABASE_URL`, reject a target that matches the application's `DATABASE_URL` (or the one in `.env`, compared by host, port and database), require a `*test*` database name, a loopback or explicitly allowed host, and a server-side `mysouk-disposable-test` marker. On Windows a hard-killed helper can leave resources behind; `node server/test/with-disposable-db.cjs --reap` removes only labelled resources whose owner process is gone.
+
+`.tsupgrader/runtime-validation/eval-plan.json` uses the same helper plus `server/test/eval-launch.cjs`, which sets `APP_ENV=test`, `NODE_ENV=test`, a fresh random `JWT_SECRET`, and a private schema in the disposable database.

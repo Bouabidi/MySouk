@@ -1,0 +1,16 @@
+# Rendered at container start by docker-compose.prod.yml (sed replaces the two __PLACEHOLDERS__).
+# PostgreSQL uses the FIRST matching rule, so order matters: specific rejects come before the general allow.
+# There are deliberately no "trust" or 0.0.0.0/0 entries; plaintext "host" rules are rejected below.
+
+# Local socket (container-internal: healthcheck, init scripts).
+local   all   all                       scram-sha-256
+
+# The bootstrap superuser can never log in over the network, even with TLS.
+hostssl all   __SUPERUSER__   __SUBNET__   reject
+
+# Everyone else on the private backend network must use TLS and SCRAM.
+hostssl all   all             __SUBNET__   scram-sha-256
+
+# Any remaining connection (plaintext, or any other source address) is rejected.
+hostnossl all all all reject
+hostssl   all all all reject

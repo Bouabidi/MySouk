@@ -10,11 +10,23 @@ services:
       - -c
       - >-
         mkdir -p /ssl && cp /tls/server.crt /tls/server.key /ssl/ && chown postgres /ssl/server.crt /ssl/server.key
-        && chmod 600 /ssl/server.key && exec docker-entrypoint.sh postgres
+        && chmod 600 /ssl/server.key
+        && sed -e "s|__SUPERUSER__|$$POSTGRES_USER|" -e "s|__SUBNET__|$$BACKEND_SUBNET|"
+        /etc/postgresql/pg_hba.conf.template > /ssl/pg_hba.conf && chown postgres /ssl/pg_hba.conf
+        && exec docker-entrypoint.sh postgres
         -c ssl=on -c ssl_cert_file=/ssl/server.crt -c ssl_key_file=/ssl/server.key
+        -c hba_file=/ssl/pg_hba.conf -c ssl_min_protocol_version=TLSv1.2 -c password_encryption=scram-sha-256
+    environment:
+      BACKEND_SUBNET: ${BACKEND_SUBNET:-172.31.250.0/24}
     volumes:
       - ${TLS_CERT_DIR:?Set TLS_CERT_DIR}/server.crt:/tls/server.crt:ro
       - ${TLS_CERT_DIR:?Set TLS_CERT_DIR}/server.key:/tls/server.key:ro
+      - ./docker/postgres/pg_hba.conf.template:/etc/postgresql/pg_hba.conf.template:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks:
       - backend
 
@@ -22,7 +34,8 @@ services:
     build: .
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:?Set APP_ENV to staging or production}
       NODE_ENV: production
@@ -48,4 +61,7 @@ services:
 networks:
   backend:
     internal: true
+    ipam:
+      config:
+        - subnet: ${BACKEND_SUBNET:-172.31.250.0/24}
   edge:
