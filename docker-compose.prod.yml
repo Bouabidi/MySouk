@@ -1,0 +1,51 @@
+# Staging and production. No database port is published and the database network is internal.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# All ${VAR:?} values must come from the deployment environment or a secrets manager, not from files in this repository.
+# TLS_CERT_DIR must contain server.crt, server.key (readable by the Docker daemon) and ca.crt.
+# The server certificate must list the DNS name "postgres" in its subjectAltName.
+services:
+  postgres:
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /ssl && cp /tls/server.crt /tls/server.key /ssl/ && chown postgres /ssl/server.crt /ssl/server.key
+        && chmod 600 /ssl/server.key && exec docker-entrypoint.sh postgres
+        -c ssl=on -c ssl_cert_file=/ssl/server.crt -c ssl_key_file=/ssl/server.key
+    volumes:
+      - ${TLS_CERT_DIR:?Set TLS_CERT_DIR}/server.crt:/tls/server.crt:ro
+      - ${TLS_CERT_DIR:?Set TLS_CERT_DIR}/server.key:/tls/server.key:ro
+    networks:
+      - backend
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      APP_ENV: ${APP_ENV:?Set APP_ENV to staging or production}
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "4000"
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL (runtime role, sslmode=require&sslaccept=strict&sslcert=/run/certs/ca.crt)}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (64 hex characters)}
+    volumes:
+      - ${TLS_CERT_DIR:?Set TLS_CERT_DIR}/ca.crt:/run/certs/ca.crt:ro
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-4000}:4000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - backend
+      - edge
+
+networks:
+  backend:
+    internal: true
+  edge:

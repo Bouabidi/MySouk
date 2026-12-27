@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id           String    @id
+  name         Json
+  description  Json
+  image        String
+  subcategories Json
+  products     Product[]
+}
+
+model Product {
+  id                  String   @id
+  sku                 String   @unique
+  brand               String
+  categoryId          String
+  category            Category @relation(fields: [categoryId], references: [id])
+  title               Json
+  description         Json
+  highlights          Json
+  price               Float
+  originalPrice       Float?
+  rating              Float
+  reviewCount         Int      @default(0)
+  stock               Int
+  images              Json
+  badges              Json?
+  dealClaimedPercent  Int?
+  isFastDelivery      Boolean
+  deliveryDays        Int
+  seller              String
+  variants            Json?
+  specs               Json
+  frequentlyBoughtWith Json?
+  createdAt           String
+  reviews             Review[]
+  cartItems           CartItem[]
+  orderItems          OrderItem[]
+
+  @@index([categoryId])
+  @@index([brand])
+}
+
+model Review {
+  id        String   @id
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String?
+  author    String
+  rating    Int
+  title     String
+  comment   String
+  date      String
+  verified  Boolean  @default(false)
+  helpful   Int      @default(0)
+  language  String?
+
+  @@index([productId])
+}
+
+model User {
+  id           String      @id
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         String      @default("customer")
+  createdAt    DateTime    @default(now())
+  helpfulVotes Json
+  cartItems    CartItem[]
+  wishlist     Wishlist[]
+  addresses    Address[]
+  orders       Order[]
+}
+
+model Address {
+  id         String  @id
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName   String
+  phone      String
+  street     String
+  city       String
+  country    String
+  postalCode String
+  isDefault  Boolean @default(false)
+}
+
+model CartItem {
+  id              String
+  userId          String
+  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product @relation(fields: [productId], references: [id])
+  quantity        Int
+  selectedVariants Json
+  unitPrice       Float
+
+  @@id([userId, id])
+}
+
+model Wishlist {
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+
+  @@id([userId, productId])
+}
+
+model Order {
+  id                String      @id
+  userId            String
+  user              User        @relation(fields: [userId], references: [id])
+  createdAt         DateTime    @default(now())
+  status            String      @default("processing")
+  items             OrderItem[]
+  subtotal          Float
+  shipping          Float
+  discount          Float
+  tax               Float
+  total             Float
+  currency          String
+  promoCode         String?
+  address           Json
+  deliveryMethod    String
+  paymentMethod     String
+  estimatedDelivery DateTime
+}
+
+model OrderItem {
+  id               String  @id @default(cuid())
+  orderId          String
+  order            Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId        String
+  product          Product @relation(fields: [productId], references: [id])
+  key              String
+  quantity         Int
+  selectedVariants Json
+  unitPrice        Float
+}

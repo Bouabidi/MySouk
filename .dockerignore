@@ -1,0 +1,15 @@
+.git
+.github
+.qodo
+.tsupgrader
+.env
+.env.*
+!.env.example
+node_modules
+dist
+dist-server
+*.pem
+*.key
+*.crt
+certs
+tsconfig.tsbuildinfo

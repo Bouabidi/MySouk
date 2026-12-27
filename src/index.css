@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-souk-navy: #131921;
+  --color-souk-slate: #232f3e;
+  --color-souk-slate-light: #37475a;
+  --color-souk-amber: #ff9900;
+  --color-souk-amber-dark: #e47911;
+  --color-souk-gold: #ffd814;
+  --color-souk-gold-hover: #f7ca00;
+  --color-souk-orange: #ffa41c;
+  --color-souk-orange-hover: #fa8900;
+  --color-souk-teal: #007185;
+  --color-souk-teal-dark: #005563;
+  --color-souk-deal: #cc0c39;
+  --color-souk-green: #067d62;
+  --color-souk-canvas: #eaeded;
+  --color-souk-ink: #0f1111;
+  --color-souk-muted: #565959;
+  --color-souk-border: #d5d9d9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html[lang='ar'] {
+    font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #eaeded;
+    color: #0f1111;
+    overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #0d1117;
+    color: #e6edf3;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+/* ---------- Cohesive Dark Mode System Overrides ---------- */
+html.dark .bg-\[\#EAEDED\] {
+  background-color: #0d1117 !important;
+}
+
+html.dark .bg-white {
+  background-color: #161b22 !important;
+  color: #e6edf3;
+}
+
+html.dark .bg-\[\#F7F8F8\],
+html.dark .bg-\[\#FBFBFB\] {
+  background-color: #1f2630 !important;
+}
+
+html.dark .bg-\[\#F0F2F2\],
+html.dark .bg-\[\#F3F3F3\] {
+  background-color: #21262d !important;
+  color: #e6edf3;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #1f2630 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/50 {
+  background-color: rgba(255, 153, 0, 0.14) !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(6, 125, 98, 0.18) !important;
+}
+
+html.dark .bg-red-50 {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+
+html.dark .bg-cyan-50 {
+  background-color: rgba(0, 113, 133, 0.2) !important;
+}
+
+/* Product images stay crisp on a softly softened light studio pad in dark mode */
+html.dark .product-img-pad {
+  background-color: #e8ecf1 !important;
+}
+
+html.dark .text-\[\#0F1111\],
+html.dark .text-\[\#333\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #e6edf3 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #b1bac4 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #8b949e !important;
+}
+
+html.dark .text-\[\#007185\] {
+  color: #4dc3d9 !important;
+}
+
+html.dark .text-\[\#067D62\] {
+  color: #3fb994 !important;
+}
+
+html.dark .text-\[\#B12704\] {
+  color: #ff8c66 !important;
+}
+
+html.dark .text-\[\#C7511F\] {
+  color: #ffa657 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #30363d !important;
+}
+
+html.dark .divide-slate-200 > :not(:first-child),
+html.dark .divide-slate-100 > :not(:first-child) {
+  border-color: #30363d !important;
+}
+
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-\[\#E3E6E6\]:hover,
+html.dark .hover\:bg-\[\#E7E9EC\]:hover {
+  background-color: #29303a !important;
+}
+
+html.dark .hover\:bg-amber-50\/70:hover,
+html.dark .hover\:bg-amber-50:hover {
+  background-color: rgba(255, 153, 0, 0.2) !important;
+}
+
+html.dark input:not([type='checkbox']):not([type='radio']),
+html.dark textarea,
+html.dark select {
+  background-color: #0d1117;
+  color: #e6edf3;
+  border-color: #30363d;
+}
+
+html.dark header input[type='text'],
+html.dark header select {
+  background-color: #161b22 !important;
+  color: #e6edf3 !important;
+}
+
+html.dark header form {
+  background-color: #161b22 !important;
+}
+
+html.dark .from-\[\#EAEDED\] {
+  --tw-gradient-from: #0d1117 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(13 17 23 / 0) var(--tw-gradient-to-position) !important;
+}
+
+html.dark .via-\[\#EAEDED\]\/45 {
+  --tw-gradient-via: rgb(13 17 23 / 0.45) var(--tw-gradient-via-position) !important;
+}
+
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
+  background-color: rgba(22, 27, 34, 0.94) !important;
+}
+
+html.dark .shelf-scroll {
+  scrollbar-color: #484f58 transparent;
+}
+
+/* Custom subtle scrollbars for horizontal shelves */
+.shelf-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c7c7 transparent;
+}
+
+.shelf-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.shelf-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shelf-scroll::-webkit-scrollbar-thumb {
+  background-color: #c1c7c7;
+  border-radius: 9999px;
+}
+
+.shelf-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #9ba3a3;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-end {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-start {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+
+.animate-slide-end {
+  animation: slide-in-end 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[dir='rtl'] .animate-slide-end {
+  animation: slide-in-start 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-start {
+  animation: slide-in-start 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[dir='rtl'] .animate-slide-start {
+  animation: slide-in-end 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-badge-pop {
+  animation: badge-pop 0.32s ease-out;
+}
