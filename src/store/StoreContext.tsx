@@ -14,6 +14,9 @@ import { PRODUCTS } from '../data/products';
 import { SEED_REVIEWS } from '../data/reviews';
 import { useI18n } from '../i18n/I18nContext';
 import { api, ApiError, getStoredToken, setStoredToken } from '../api/client';
+import { useToastActions, useToastState } from './useToasts';
+import { useOverlayState } from './useUiState';
+import { useLocationActions, useLocationState } from './useLocation';
 
 const PROMO_CODES: Record<string, { type: 'percent' | 'shipping'; value: number }> = {
   SOUK10: { type: 'percent', value: 10 },
@@ -184,7 +187,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() => loadStorage('mysouk_recent', []));
   const [orders, setOrders] = useState<Order[]>(() => loadStorage('mysouk_orders', []));
   const [addresses, setAddresses] = useState<Address[]>(() => loadStorage('mysouk_addresses', DEFAULT_ADDRESSES));
-  const [selectedLocation, setSelectedLocationState] = useState<{ city: string; country: string }>(() =>
+  const [selectedLocation, setSelectedLocationState] = useLocationState(() =>
     loadStorage('mysouk_location', { city: 'Dubai', country: 'UAE' })
   );
   const [user, setUser] = useState<UserProfile>({ name: '', email: '', isSignedIn: false });
@@ -192,12 +195,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [reviews, setReviews] = useState<ProductReview[]>(() => loadStorage('mysouk_reviews', SEED_REVIEWS));
   const [helpfulVotes, setHelpfulVotes] = useState<string[]>(() => loadStorage('mysouk_helpful', []));
 
-  const [isCartDrawerOpen, setCartDrawerOpen] = useState(false);
-  const [isCategoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
-  const [isLocationModalOpen, setLocationModalOpen] = useState(false);
-  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const {
+    isCartDrawerOpen,
+    setCartDrawerOpen,
+    isCategoryDrawerOpen,
+    setCategoryDrawerOpen,
+    isLocationModalOpen,
+    setLocationModalOpen,
+    isAuthModalOpen,
+    setAuthModalOpen,
+    quickViewProduct,
+    setQuickViewProduct,
+  } = useOverlayState();
+  const [toasts, setToasts] = useToastState();
   const [cartBadgePop, setCartBadgePop] = useState(false);
 
   const cartRef = useRef(cart);
@@ -288,17 +298,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.clearTimeout(timer);
   }, [cart, user.isSignedIn, apiStatus]);
 
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const addToast = useCallback((type: ToastMessage['type'], message: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, type, message }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3400);
-  }, []);
+  const { addToast, dismissToast } = useToastActions(setToasts);
 
   const navigate = useCallback((view: ActiveView) => {
     setActiveView(view);
@@ -634,13 +634,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [apiStatus, user.isSignedIn, cart, cartSubtotal, cartDiscount, currency, appliedPromo, addToast, t]
   );
 
-  const setSelectedLocation = useCallback(
-    (loc: { city: string; country: string }) => {
-      setSelectedLocationState(loc);
-      addToast('info', t('toastLocationUpdated', { city: loc.city }));
-    },
-    [addToast, t]
-  );
+  const setSelectedLocation = useLocationActions(setSelectedLocationState, addToast, t);
 
   const addAddress = useCallback(
     (addr: Omit<Address, 'id'>) => {
